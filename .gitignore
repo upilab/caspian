@@ -1,0 +1,14 @@
+/build/
+.ai_secret_env
+.ai_secret_env.*
+__pycache__/
+example
+.env
+.test_tokens
+/dist/
+go-test.log
+/.release/
+/.export/
+# Editor swap and backup files
+.*.sw?
+*~

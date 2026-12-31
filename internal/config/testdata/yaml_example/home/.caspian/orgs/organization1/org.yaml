@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../schema/caspian.schema.json
+# Generated with caspian v0.2.0 (2026-12-09 10:00:00)
+#
+# The org organization1: ~/.caspian/orgs/organization1/org.yaml
+# Caspian loads it for every project with `project.org: organization1`.
+#
+# `services` holds named entries. Each entry is everything one thing brings to
+# the VM, and a later file changes it by its name:
+#   <name>: false         turns the entry off
+#   <list>: [...]         adds to the entry's list
+#   <list>_remove: [...]  removes the equal items
+#   <list>_clear: true    empties the list first
+
+# In this org's projects, Git commits with another email than host.yaml's.
+user:
+  email: jane@organization1.example
+
+secrets:
+  # The secrets folders of every project of this org. Their values never leave this machine.
+  include: [./secrets]
+
+agents:
+  # Rules for the agents of every project of this org.
+  instructions: [./AGENTS.md]
+
+modules:
+  # The org's own modules: every file of ./modules, such as module.git-partner.
+  include: [./modules]
+
+# The builder VM for this org's image builds. The defaults are in defaults.yaml.
+# build:
+#   resources:
+#     cpu: 4
+#     memory: 4GB
+#   services:
+#     mirror:
+#       network:
+#         allow: [mirror.company.internal]
+
+services:
+  anthropic:
+    from: module.anthropic.api
+
+  # The company's GitLab. The module derives the rest from the entry's name:
+  # $secret.gitlab_corp_token, and its placeholder for Git and in GITLAB_TOKEN.
+  gitlab_corp:
+    from: module.gitlab.api
+    with:
+      host: gitlab.organization1.example
+      lfs: false
+
+  claude-code:
+    from: module.tools.claude-code
+
+  # The company's network: its addresses and the names of its machines.
+  corp-lan:
+    network:
+      allow: [tcp://10.20.0.0/24]
+      hosts:
+        ci.organization1.example: 10.20.0.11

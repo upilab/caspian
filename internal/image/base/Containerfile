@@ -1,0 +1,41 @@
+# caspian/1/ubuntu:26.04: the start of the project images of an org. Its
+# generation, 1, changes only when the base loses something or breaks what it
+# promised.
+#
+# It holds only what Caspian needs in an image: sshd, the dev user with
+# passwordless sudo and a home in /home/dev, /bin/sh and
+# update-ca-certificates, so a VM on it is as small as Caspian allows. Every
+# other tool comes from `tools`: module.developer.basic adds the everyday
+# ones (git, vim, curl, wget, less, nano, ps, bash completion and the network
+# checks), and the AI tools come with what they need. caspian-guest installs
+# them, in a project's Containerfile (RUN caspian-guest tools install) or in the
+# VM. Anything else goes in the project's Containerfile with apt-get.
+#
+# This is Caspian's default, carried in the binary. To change it for an org,
+# write it to ~/.caspian/orgs/<org>/base/ and edit it there:
+#   caspian org base <org>
+#
+# Caspian builds it in the org's build cache when a project needs it.
+FROM docker.io/library/ubuntu:26.04
+
+# What Caspian needs. systemd-standalone-sysusers gives openssh-server the
+# sysusers it asks for, without systemd itself (18 MB), which a VM does not
+# run.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    openssh-server systemd-standalone-sysusers sudo ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+
+# The dev user, who works in the VM, with passwordless sudo.
+RUN useradd -m -s /bin/bash -G sudo dev \
+ && echo 'dev ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/dev
+
+# Silence Ubuntu's stock SSH banner (including "unminimize") so only Caspian's shows.
+RUN rm -f /etc/update-motd.d/* /etc/legal
+
+# Caspian's cyan accent-bar prompt (▌ <host> <dir> ❯), for login and non-login
+# interactive Bash shells so a terminal inside the VM stands out from the host.
+COPY caspian-prompt.sh /etc/profile.d/caspian-prompt.sh
+RUN echo '[ -r /etc/profile.d/caspian-prompt.sh ] && . /etc/profile.d/caspian-prompt.sh' >> /etc/bash.bashrc
+
+USER dev
+WORKDIR /work

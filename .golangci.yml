@@ -1,0 +1,38 @@
+# golangci-lint configuration: the linters and formatters for Go. scripts/lint.sh and the pipeline
+# run it.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # errcheck, govet, ineffassign, staticcheck and unused.
+  default: standard
+  enable:
+    - lll
+    - misspell
+    - revive
+  settings:
+    misspell:
+      # American English for comments and strings.
+      locale: US
+    lll:
+      line-length: 120
+    revive:
+      rules:
+        # Exported names and packages need doc comments.
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      # Caspian's own packages, in a group after the others. Without it,
+      # goimports takes them for the standard library: the module name has no
+      # dot.
+      local-prefixes:
+        - caspian/

@@ -1,0 +1,85 @@
+# Built-in modules for Anthropic's API. An org uses one of the two.
+
+modules:
+  anthropic.api:
+    description: Anthropic's API with an API key that stays on the host.
+
+    params:
+      host:
+        type: string
+        default: api.anthropic.com
+      secret:
+        type: string
+        default: "{{.name}}_api_key"  # the entry anthropic uses $secret.anthropic_api_key
+      variable:
+        type: string
+        default: ANTHROPIC_API_KEY
+
+    config:
+      http:
+        hosts: ["{{.host}}"]
+        token: "$secret.{{.secret}}"
+        headers: [x-api-key]
+        allow:
+          - "POST /v1/messages"
+          - "POST /v1/messages/count_tokens"
+          - "GET /v1/models"
+          - "GET /v1/models/*"
+          # Message Batches, including authenticated result downloads.
+          - "POST /v1/messages/batches"
+          - "GET /v1/messages/batches"
+          - "GET /v1/messages/batches/*"
+          - "POST /v1/messages/batches/*/cancel"
+          - "DELETE /v1/messages/batches/*"
+          - "GET /v1/messages/batches/*/results"
+          # Workspace files and tool outputs.
+          - "POST /v1/files"
+          - "GET /v1/files"
+          - "GET /v1/files/*"
+          - "DELETE /v1/files/*"
+          - "GET /v1/files/*/content"
+          # Skills, versions and version archives.
+          - "POST /v1/skills"
+          - "GET /v1/skills"
+          - "GET /v1/skills/*"
+          - "DELETE /v1/skills/*"
+          - "POST /v1/skills/*/versions"
+          - "GET /v1/skills/*/versions"
+          - "GET /v1/skills/*/versions/*"
+          - "DELETE /v1/skills/*/versions/*"
+          - "GET /v1/skills/*/versions/*/content"
+      network:
+        allow:
+          - "{{.host}}"
+      env:
+        "{{.variable}}": "$secret.{{.secret}}.placeholder"
+
+  anthropic.subscription:
+    description: Anthropic's API with a Claude subscription's token, made with `claude setup-token`.
+
+    params:
+      host:
+        type: string
+        default: api.anthropic.com
+      secret:
+        type: string
+        default: "{{.name}}_subscription_token"
+      variable:
+        type: string
+        default: CLAUDE_CODE_OAUTH_TOKEN
+
+    config:
+      http:
+        hosts: ["{{.host}}"]
+        token: "$secret.{{.secret}}"
+        headers: [Authorization, x-api-key]
+        allow:
+          - "POST /v1/messages"
+          - "POST /v1/messages/count_tokens"
+          - "GET /v1/models"
+          - "GET /v1/models/*"
+      network:
+        allow:
+          - "{{.host}}"
+      env:
+        "{{.variable}}": "$secret.{{.secret}}.placeholder"

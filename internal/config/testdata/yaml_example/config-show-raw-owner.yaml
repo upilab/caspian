@@ -1,0 +1,212 @@
+# organization1.project1.owner — the entries before Caspian builds them. Caspian builds each entry on its own,
+# from its parts in this order: the module's output, then what each layer wrote.
+
+services:
+  ubuntu:
+    parts:
+      - source: defaults.yaml
+        network:
+          allow: ["archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com"]
+
+  pypi:
+    parts:
+      - source: defaults.yaml
+        network:
+          allow: ["pypi.org", "files.pythonhosted.org"]
+
+  npm: false                                     # caspian.yaml
+
+  vscode:
+    parts:
+      - source: defaults.yaml
+        network:
+          allow:
+            - "update.code.visualstudio.com"
+            - "vscode.download.prss.microsoft.com"
+            - "*.vscode-cdn.net"
+            - "marketplace.visualstudio.com"
+            - "*.gallery.vsassets.io"
+            - "*.gallerycdn.vsassets.io"
+            - "download.visualstudio.microsoft.com"
+
+  anthropic:
+    from: module.anthropic.api                   # orgs/organization1/org.yaml
+    parts:
+      - source: module.anthropic.api
+        http:
+          hosts: [api.anthropic.com]
+          token: $secret.anthropic_api_key
+          headers: [x-api-key]
+          allow:
+            - "POST /v1/messages"
+            - "POST /v1/messages/count_tokens"
+            - "GET /v1/models"
+            - "GET /v1/models/*"
+            - "POST /v1/messages/batches"
+            - "GET /v1/messages/batches"
+            - "GET /v1/messages/batches/*"
+            - "POST /v1/messages/batches/*/cancel"
+            - "DELETE /v1/messages/batches/*"
+            - "GET /v1/messages/batches/*/results"
+            - "POST /v1/files"
+            - "GET /v1/files"
+            - "GET /v1/files/*"
+            - "DELETE /v1/files/*"
+            - "GET /v1/files/*/content"
+            - "POST /v1/skills"
+            - "GET /v1/skills"
+            - "GET /v1/skills/*"
+            - "DELETE /v1/skills/*"
+            - "POST /v1/skills/*/versions"
+            - "GET /v1/skills/*/versions"
+            - "GET /v1/skills/*/versions/*"
+            - "DELETE /v1/skills/*/versions/*"
+            - "GET /v1/skills/*/versions/*/content"
+        network:
+          allow: [api.anthropic.com]
+        env:
+          ANTHROPIC_API_KEY: $secret.anthropic_api_key.placeholder
+
+  gitlab_corp:
+    from: module.gitlab.api                      # orgs/organization1/org.yaml
+    with:
+      host: gitlab.organization1.example         # orgs/organization1/org.yaml
+      lfs: false                                 # orgs/organization1/org.yaml
+      secret: gitlab_corp_personal               # caspian.other.yaml (instances.owner)
+    parts:
+      - source: module.gitlab.api
+        http:
+          hosts: [gitlab.organization1.example]
+          token: $secret.gitlab_corp_personal
+          headers: [Authorization, PRIVATE-TOKEN]
+          allow:
+            - "GET /**/*.git/info/refs"
+            - "POST /**/*.git/git-upload-pack"
+            - "POST /**/*.git/git-receive-pack"
+            - "* /api/v4/**"
+          block:
+            - "POST /api/v4/user/**"
+            - "POST /api/v4/personal_access_tokens/**"
+            - "POST /api/v4/users/**"
+            - "PUT /api/v4/users/**"
+            - "PATCH /api/v4/users/**"
+            - "POST /api/v4/applications**"
+            - "POST /api/v4/projects/*/access_tokens**"
+            - "POST /api/v4/groups/*/access_tokens**"
+            - "POST /api/v4/projects/*/deploy_tokens**"
+            - "POST /api/v4/groups/*/deploy_tokens**"
+            - "POST /api/v4/projects/*/deploy_keys**"
+            - "POST /api/v4/deploy_keys*"
+            - "POST /api/v4/groups/*/ssh_certificates*"
+            - "POST /api/v4/projects/*/cluster_agents/*/tokens**"
+            - "POST /api/v4/projects/*/service_accounts/*/personal_access_tokens**"
+            - "POST /api/v4/groups/*/service_accounts/*/personal_access_tokens**"
+            - "GET /api/v4/projects/*/triggers**"
+            - "POST /api/v4/projects/*/triggers**"
+            - "PUT /api/v4/projects/*/triggers**"
+            - "POST /api/v4/runners**"
+            - "POST /api/v4/projects/*/runners/reset_registration_token*"
+            - "POST /api/v4/groups/*/runners/reset_registration_token*"
+        git:
+          username: oauth2
+          placeholder: $secret.gitlab_corp_personal.placeholder
+        network:
+          allow: [gitlab.organization1.example]
+        env:
+          GITLAB_TOKEN: $secret.gitlab_corp_personal.placeholder
+      - source: caspian.yaml
+        http:
+          headers_remove: [PRIVATE-TOKEN]
+          allow_remove: ["* /api/v4/**"]
+
+  claude-code:
+    from: module.tools.claude-code               # orgs/personal/my-setup.yaml
+    parts:
+      - source: module.tools.claude-code
+        tools:
+          claude-code: true
+        network:
+          allow: ["claude.ai", "downloads.claude.ai"]
+      - source: orgs/personal/my-setup.yaml
+        tools:
+          claude-code:
+            version: "2.1.332"
+
+  corp-lan:
+    parts:
+      - source: orgs/organization1/org.yaml
+        network:
+          allow: [tcp://10.20.0.0/24]
+          hosts:
+            ci.organization1.example: 10.20.0.11
+
+  project1:
+    parts:
+      - source: caspian.yaml
+        network:
+          allow: [example.org, "*.example.org"]
+          ports:
+            8000: auto
+      - source: caspian.other.yaml (instances.owner)
+        network:
+          allow: [api.github.com]
+        env:
+          INSTANCE_ROLE: owner
+
+  gitlab_partner: false                          # caspian.other.yaml (instances.owner)
+
+  developer-basic:
+    from: module.developer.basic                 # orgs/personal/my-setup.yaml
+    parts:
+      - source: module.developer.basic
+        tools:
+          developer-basic: true
+
+  codex: false                                   # caspian.other.yaml (instances.owner)
+
+  opencode:
+    from: module.tools.opencode                  # caspian.yaml
+    parts:
+      - source: module.tools.opencode
+        tools:
+          opencode: true
+        network:
+          allow:
+            - "opencode.ai"
+            - "raw.githubusercontent.com"
+            - "github.com"
+            - "objects.githubusercontent.com"
+            - "release-assets.githubusercontent.com"
+
+  agy:
+    from: module.tools.agy                       # orgs/personal/my-setup.yaml
+    parts:
+      - source: module.tools.agy
+        tools:
+          agy: true
+        network:
+          allow:
+            - "antigravity.google"
+            - "antigravity-cli-auto-updater-974169037036.us-central1.run.app"
+            - "storage.googleapis.com"
+
+  rust-docs:
+    parts:
+      - source: orgs/personal/my-setup.yaml
+        network:
+          allow: [docs.rs]
+
+  editor:
+    parts:
+      - source: orgs/personal/my-setup.yaml
+        env:
+          EDITOR: vim
+
+  pi:
+    from: module.tools.pi                        # caspian.other.yaml (instances.owner)
+    parts:
+      - source: module.tools.pi
+        tools:
+          pi: true
+        network:
+          allow: ["registry.npmjs.org"]

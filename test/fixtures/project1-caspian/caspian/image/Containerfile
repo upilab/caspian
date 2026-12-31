@@ -1,0 +1,15 @@
+# Image of the example project. It provides what Caspian requires from an image:
+# sshd, the dev user with passwordless sudo and a home in /home/dev, /bin/sh and
+# update-ca-certificates; and tmux, with which the tests drive programs on a
+# terminal inside the VM.
+FROM docker.io/library/ubuntu:26.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-server sudo tmux ca-certificates curl git python3 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -s /bin/bash -G sudo dev \
+ && echo 'dev ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/dev
+
+USER dev
+WORKDIR /work

@@ -1,0 +1,4 @@
+# Files that an export of the source leaves out (scripts/caspian_release/sources.py):
+# they are for the developers of Caspian only.
+/doc/knowledge export-ignore
+/.gitlab-ci.yml export-ignore

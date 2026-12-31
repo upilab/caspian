@@ -1,0 +1,77 @@
+# modules/gitlab.yaml, built into the binary
+modules:
+  gitlab.api:
+    description: A GitLab server, for its API and for Git, with a token that stays on the host.
+    params:
+      host:
+        type: string
+        default: gitlab.com
+      secret:
+        type: string
+        default: "{{.name}}_token"     # the entry gitlab_corp uses $secret.gitlab_corp_token
+      username:
+        type: string
+        default: oauth2
+      variable:
+        type: string
+        default: GITLAB_TOKEN          # the variable glab reads; a second GitLab needs another name
+      lfs:
+        type: boolean
+        default: false
+        description: Allow Git LFS batch and lock requests. GitLab can give the VM a reusable credential.
+    config:
+      http:
+        hosts: ["{{.host}}"]
+        token: "$secret.{{.secret}}"
+        headers: [Authorization, PRIVATE-TOKEN]
+        allow:
+          # Git Smart HTTP, including subgroups. LFS delegates a credential; opt in separately.
+          - "GET /**/*.git/info/refs"
+          - "POST /**/*.git/git-upload-pack"
+          - "POST /**/*.git/git-receive-pack"
+          # GitLab decides permissions. GraphQL and web sign-in are separate interfaces.
+          - "* /api/v4/**"
+        block:
+          # Personal tokens, keys, recovery addresses, runners and administrator account changes.
+          - "POST /api/v4/user/**"
+          - "POST /api/v4/personal_access_tokens/**"
+          - "POST /api/v4/users/**"
+          - "PUT /api/v4/users/**"
+          - "PATCH /api/v4/users/**"
+          - "POST /api/v4/applications**"
+          # Project, group and service account credentials, including rotation.
+          - "POST /api/v4/projects/*/access_tokens**"
+          - "POST /api/v4/groups/*/access_tokens**"
+          - "POST /api/v4/projects/*/deploy_tokens**"
+          - "POST /api/v4/groups/*/deploy_tokens**"
+          - "POST /api/v4/projects/*/deploy_keys**"
+          - "POST /api/v4/deploy_keys*"
+          - "POST /api/v4/groups/*/ssh_certificates*"
+          - "POST /api/v4/projects/*/cluster_agents/*/tokens**"
+          - "POST /api/v4/projects/*/service_accounts/*/personal_access_tokens**"
+          - "POST /api/v4/groups/*/service_accounts/*/personal_access_tokens**"
+          # Trigger responses can include an existing token even on a read or edit.
+          - "GET /api/v4/projects/*/triggers**"
+          - "POST /api/v4/projects/*/triggers**"
+          - "PUT /api/v4/projects/*/triggers**"
+          # Runner creation and registration token resets.
+          - "POST /api/v4/runners**"
+          - "POST /api/v4/projects/*/runners/reset_registration_token*"
+          - "POST /api/v4/groups/*/runners/reset_registration_token*"
+      git:
+        username: "{{.username}}"
+        placeholder: "$secret.{{.secret}}.placeholder"
+      network:
+        allow:
+          - "{{.host}}"
+      env:
+        "{{.variable}}": "$secret.{{.secret}}.placeholder"
+    when:
+      lfs:
+        http:
+          allow:
+            - "POST /**/*.git/info/lfs/objects/batch"
+            - "GET /**/*.git/info/lfs/locks"
+            - "POST /**/*.git/info/lfs/locks"
+            - "POST /**/*.git/info/lfs/locks/verify"
+            - "POST /**/*.git/info/lfs/locks/*/unlock"

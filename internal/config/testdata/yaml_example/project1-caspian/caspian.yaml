@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=caspian/.caspian.schema.json
+# Generated with caspian v0.2.0 (2026-12-09 10:00:00)
+#
+# Caspian setup of project1 (committed to Git).
+# Caspian loads ~/.caspian/orgs/<project.org>/org.yaml before this file, and
+# the files `caspian.*.yaml` next to it after it, in alphabetical order.
+# `caspian.local.yaml` is not committed and always comes last.
+#
+# `services` holds named entries. Each entry is everything one thing brings to
+# the VM, and a later file changes it by its name:
+#   <name>: false         turns the entry off
+#   <list>: [...]         adds to the entry's list
+#   <list>_remove: [...]  removes the equal items
+#   <list>_clear: true    empties the list first
+#
+# To see the result, with the file each value comes from:
+#   caspian config show
+
+project:
+  org: organization1                  # required; `caspian init` writes personal, or --org
+  name: project1
+  image: "project1:3"                 # bump the version to build a new image
+  containerfile: ./caspian/image/Containerfile
+
+resources:
+  cpu: 4
+  memory: 8GB
+  # disk: 40GB                        # /work and home; `caspian recreate` keeps it
+  # system_disk: 20GB                 # the system (/); `caspian recreate` discards it
+
+mounts:
+  folders:
+    - "$cache/downloads:/cache/downloads"
+    # - "./shared:/work/shared"
+
+services:
+  # This project's own rules. Name an entry after what it is for.
+  project1:
+    network:
+      allow:
+        - example.org
+        - "*.example.org"
+      ports:
+        8000: auto                    # only "auto" here; an instance pins a host port
+
+  # A second GitLab, from the same module as the org's `gitlab_corp`.
+  gitlab_partner:
+    from: module.gitlab.api
+    with:
+      host: git.partner.example
+      lfs: false
+      secret: partner_gitlab_key
+      variable: PARTNER_GITLAB_TOKEN  # the org's GitLab already sets GITLAB_TOKEN
+
+  # A change to an entry of the org, by its name. It applies to what the module
+  # generates, and it stays when an instance changes the module's parameters.
+  gitlab_corp:
+    http:
+      headers_remove: [PRIVATE-TOKEN]
+      allow_remove: ["* /api/v4/**"] # this project uses Git only, not the API
+
+  # An entry of defaults.yaml that this project does not need.
+  npm: false
+
+  developer-basic:
+    from: module.developer.basic
+
+  # Two tools that both download from github.com. Each entry has its own rule
+  # for it, so turning one off never closes it for the other.
+  codex:
+    from: module.tools.codex
+  opencode:
+    from: module.tools.opencode
+
+  # An entry written by hand needs no module:
+  # custom-api:
+  #   http:
+  #     hosts: [api.partner.example]
+  #     token: $secret.custom_api_token
+  #     allow: ["GET /v1/status"]
+  #   network:
+  #     allow: [api.partner.example]
+  #   env:
+  #     CUSTOM_API_TOKEN: $secret.custom_api_token.placeholder
+
+instances:
+  # `main` always exists. Any other instance is declared here or in a
+  # `caspian.*.yaml` file (see `owner` in caspian.other.yaml).
+  main:
+    services:
+      project1:
+        network:
+          ports:
+            8000: 8000                # a fixed host port, for this instance only

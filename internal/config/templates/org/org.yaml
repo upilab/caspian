@@ -1,0 +1,49 @@
+{{- /* Template of a new org's org.yaml, which `caspian org add` writes, and `caspian init` for the
+personal org (see internal/config/orgs.go); this comment is not written. It fills in
+.Generated, the "Generated with" line. Comments go above each section only, and each built-in
+module has an example under services, which a test checks. */ -}}
+# yaml-language-server: $schema=../../schema/caspian.schema.json
+# {{.Generated}}
+#
+# Settings shared by every project whose project.org names this org.
+# Its secrets go in secrets/, never here: caspian secret set <org> <name>
+#
+# A #~ line is an example: remove the "#~ " to use it.
+# Check a project with: caspian config check
+# Every key is explained in ~/.caspian/doc/configuration/keys.md
+
+#~ user:  # Git's author in this org's VMs, when not the one of ~/.caspian/host.yaml
+  #~ name: Jane Doe
+  #~ email: jane@example.org
+
+#~ system:  # Settings of the VM's operating system, which Caspian applies at every boot
+  #~ timezone: Europe/Lisbon  # Without it, the host's time zone when the instance starts
+
+#~ mounts:  # Host folders shared with the VM, as host:guest
+  #~ folders: [$cache/downloads:/cache/downloads]
+
+# Rules for the agents of every project in this org.
+agents:
+  instructions: [./AGENTS.md]
+
+# The org's secrets, which its services use.
+secrets:
+  include: [./secrets]
+
+# The org's own modules, which its projects use with from:.
+modules:
+  include: [./modules]
+
+# What every project of this org gets, one entry each.
+# `caspian config defaults` lists the modules and their options.
+# Store a token with: caspian secret set <org> <name>
+# anthropic with an API key instead: from: module.anthropic.api, secret anthropic_api_key
+#~ services:
+  #~ developer-basic: {from: module.developer.basic}
+  #~ anthropic: {from: module.anthropic.subscription}  # A Claude subscription; secret anthropic_subscription_token
+  #~ gitlab: {from: module.gitlab.api, with: {lfs: false}}  # Secret gitlab_token
+  #~ claude-code: {from: module.tools.claude-code}
+  #~ codex: {from: module.tools.codex}
+  #~ opencode: {from: module.tools.opencode}
+  #~ pi: {from: module.tools.pi}
+  #~ agy: {from: module.tools.agy}

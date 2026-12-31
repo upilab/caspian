@@ -1,0 +1,10 @@
+{{- /* Template of the .gitignore that `caspian init` writes (see internal/config/orgs.go), named
+gitignore here since Go does not embed a file whose name starts with a dot; this
+comment is not written. It fills in .Generated, the "Generated with" line. */ -}}
+# {{.Generated}}
+
+# This developer's own changes to the project.
+caspian.local.yaml
+
+# The schema for editors, which Caspian writes from this machine's orgs.
+caspian/.caspian.schema.json

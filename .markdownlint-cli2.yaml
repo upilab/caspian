@@ -1,0 +1,12 @@
+# markdownlint configuration for the documentation.
+config:
+  # Paragraphs are not wrapped, so there is no line length.
+  MD013: false
+  # Each version in the changelog has the same headings.
+  MD024:
+    siblings_only: true
+  # Table pipes are not aligned; compact tables are easier to edit.
+  MD060: false
+  # The navigation line of a user documentation page comes before its title.
+  MD041:
+    allow_preamble: true

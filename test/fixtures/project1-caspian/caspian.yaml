@@ -1,0 +1,14 @@
+# Setup repository of the example project used by the tests (test/fixtures/README.md).
+project:
+  org: organization1
+  name: project1
+  image: "project1:1"
+  containerfile: ./caspian/image/Containerfile
+
+resources:
+  cpu: 2
+  memory: 2GB
+  disk: 20GB
+
+agents:
+  instructions: [./caspian/AGENTS.md]

@@ -1,0 +1,15 @@
+{{- /* Template of ~/.caspian/ssh/config, which every `caspian start` writes (see internal/ssh/config.go);
+this comment is not written. It fills in .Include, the line of ~/.ssh/config that includes the
+file, .Caspian, the caspian binary, and .Key, Caspian's private key; both paths in full, quoted
+when they hold a space. */ -}}
+# Written by Caspian on every `caspian start`; do not edit. ~/.ssh/config includes it
+# with the line: {{.Include}}
+Host *.caspian
+    ProxyCommand {{.Caspian}} ssh-proxy %h
+    User dev
+    IdentityFile {{.Key}}
+    IdentitiesOnly yes
+    ForwardAgent no
+    UserKnownHostsFile /dev/null
+    KnownHostsCommand {{.Caspian}} ssh-known-hosts %H
+    StrictHostKeyChecking yes

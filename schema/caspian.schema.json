@@ -1,0 +1,967 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/upilab/caspian/main/schema/caspian.schema.json",
+  "title": "Caspian's configuration files",
+  "description": "Every file of Caspian's configuration: defaults.yaml, org.yaml, a project's caspian.yaml, caspian.*.yaml and caspian.local.yaml, the files they include, the files of the secrets and modules folders, and ~/.caspian/host.yaml. Caspian refuses in each file the keys that belong to another kind of file, such as a secret's value in a configuration file.",
+  "type": [
+    "object",
+    "null"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "$ref": "#/definitions/project"
+    },
+    "include": {
+      "description": "Configuration files merged right before this one: './path', 'org:<path>' in the project's org, or 'org.<name>:<path>' in an org that project.other_orgs names.",
+      "$ref": "#/definitions/strings"
+    },
+    "system": {
+      "examples": [
+        {
+          "timezone": "Europe/Lisbon"
+        }
+      ],
+      "$ref": "#/definitions/system"
+    },
+    "user": {
+      "examples": [
+        {
+          "name": "Jane Doe",
+          "email": "jane@organization1.example"
+        }
+      ],
+      "$ref": "#/definitions/user"
+    },
+    "resources": {
+      "$ref": "#/definitions/resources"
+    },
+    "build": {
+      "$ref": "#/definitions/build"
+    },
+    "mounts": {
+      "examples": [
+        {
+          "folders": [
+            "$cache/downloads:/cache/downloads"
+          ]
+        }
+      ],
+      "$ref": "#/definitions/mounts"
+    },
+    "agents": {
+      "$ref": "#/definitions/agents"
+    },
+    "secrets": {
+      "description": "Secrets. A configuration file names the folders of secrets files under include; a file of a secrets folder holds the secrets by name. The configuration refers to a secret as $secret.<name>, and to its placeholder as $secret.<name>.placeholder. A secret's value is never written in a configuration file.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "include": {
+          "$ref": "#/definitions/strings"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/secret"
+      }
+    },
+    "modules": {
+      "description": "Modules. A configuration file names the folders of modules files under include; a file of a modules folder holds the modules by name, such as gitlab.api, which an entry uses as `from: module.<name>`. A name that two files give is refused with both files.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "include": {
+          "$ref": "#/definitions/strings"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/module"
+      }
+    },
+    "services": {
+      "description": "Named entries. Each holds everything one thing brings to the VM; the VM gets all the entries together. Only \"auto\" ports here: a fixed host port belongs to one instance.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "$ref": "#/definitions/name"
+      },
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "#/definitions/entry"
+          },
+          {
+            "properties": {
+              "network": {
+                "properties": {
+                  "ports": {
+                    "additionalProperties": {
+                      "const": "auto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "instances": {
+      "description": "What one instance changes. `main` always exists; any other instance must be declared here, in any of the project's files.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "$ref": "#/definitions/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/instance"
+      }
+    },
+    "limits": {
+      "description": "What Caspian's running VMs may use together on this machine. Only in ~/.caspian/host.yaml.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "examples": [
+            16
+          ],
+          "type": "integer",
+          "minimum": 1
+        },
+        "memory": {
+          "description": "Required before any VM starts. A size in powers of 1024, such as 48GB.",
+          "examples": [
+            "48GB"
+          ],
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(MB|GB|TB)$"
+        }
+      }
+    },
+    "paths": {
+      "description": "Where Caspian keeps its files. The defaults are the XDG folders. Only in ~/.caspian/host.yaml.",
+      "examples": [
+        {
+          "state": "/data/caspian/state"
+        }
+      ],
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "description": "Instance disks and images.",
+          "type": "string",
+          "minLength": 1
+        },
+        "cache": {
+          "description": "Build and download caches; safe to delete.",
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "description": "Sockets, process IDs and logs of running instances.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "definitions": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "size": {
+      "description": "A size in powers of 1024, such as 512MB, 8GB or 1TB.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(MB|GB|TB)$"
+    },
+    "project": {
+      "description": "The project: its org, its name, its image and its Containerfile.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "org": {
+          "description": "The org the project belongs to, such as personal, the developer's own. caspian.yaml must name it.",
+          "examples": [
+            "organization1"
+          ],
+          "$ref": "#/definitions/name"
+        },
+        "other_orgs": {
+          "description": "Other orgs whose files this project may name as 'org.<name>:<path>'.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/name"
+          }
+        },
+        "other_orgs_remove": {
+          "$ref": "#/definitions/strings"
+        },
+        "other_orgs_clear": {
+          "type": "boolean"
+        },
+        "name": {
+          "description": "The project's name ('images' is reserved).",
+          "$ref": "#/definitions/name"
+        },
+        "image": {
+          "description": "The image's name and version, such as project1:3. Bump the version to build a new image.",
+          "type": "string",
+          "pattern": "^[^:\\s]+:[A-Za-z0-9_.-]+$"
+        },
+        "containerfile": {
+          "description": "The Containerfile that builds the image.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "resources": {
+      "description": "An instance's vCPUs, memory and disks.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "memory": {
+          "description": "The recommended memory: the VM boots with it and never passes it.",
+          "examples": [
+            "4GB"
+          ],
+          "$ref": "#/definitions/size"
+        },
+        "memory_min": {
+          "description": "The minimum memory: the VM never runs with less. Between it and `memory`, Caspian balances the memory of the running VMs. Unset, it is 1GB, or `memory` when that is smaller.",
+          "examples": [
+            "1GB"
+          ],
+          "$ref": "#/definitions/size"
+        },
+        "disk": {
+          "description": "/work and the home. `caspian recreate` keeps it.",
+          "examples": [
+            "40GB"
+          ],
+          "$ref": "#/definitions/size"
+        },
+        "system_disk": {
+          "description": "The system (/). `caspian recreate` discards it.",
+          "examples": [
+            "20GB"
+          ],
+          "$ref": "#/definitions/size"
+        }
+      }
+    },
+    "system": {
+      "description": "Settings of the VM's operating system, which Caspian applies at every boot.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "timezone": {
+          "description": "The VM's IANA time zone, such as Europe/Lisbon. Without it, the host's time zone when the instance starts.",
+          "examples": [
+            "Europe/Lisbon"
+          ],
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "user": {
+      "description": "The developer's name and email, which Git in the VM commits with, in a project with a Git service. They are one developer's: `caspian setup` writes them to ~/.caspian/host.yaml, for every org and project; an org.yaml or caspian.local.yaml may set its own, and the committed caspian.yaml must not.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The author name of Git's commits, such as Jane Doe.",
+          "examples": [
+            "Jane Doe"
+          ],
+          "type": "string",
+          "minLength": 1
+        },
+        "email": {
+          "description": "The author email of Git's commits.",
+          "examples": [
+            "jane@organization1.example"
+          ],
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "build": {
+      "description": "Image builds: the builder VM's size, and in named entries the destinations a build may reach.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "resources": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory": {
+              "$ref": "#/definitions/size"
+            },
+            "memory_min": {
+              "description": "The builder VM's minimum memory, as `resources.memory_min` is an instance's.",
+              "examples": [
+                "1GB"
+              ],
+              "$ref": "#/definitions/size"
+            }
+          }
+        },
+        "services": {
+          "description": "Named entries, as in `services`: what a build may reach. A build's entry takes `network` only, for now; `false` turns an inherited entry off, such as `internet`, the public internet that defaults.yaml gives builds.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "$ref": "#/definitions/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/buildEntry"
+          }
+        }
+      }
+    },
+    "buildEntry": {
+      "description": "One named entry of `build.services`: the destinations a build may reach. `false` turns an inherited entry off.",
+      "type": [
+        "object",
+        "boolean",
+        "null"
+      ],
+      "if": {
+        "type": "boolean"
+      },
+      "then": {
+        "const": false
+      },
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "description": "The destinations a build may reach.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "allow": {
+              "description": "Destinations a build may reach: 'example.org', '*.example.org', 'tcp://10.20.0.0/24', '*' for the public internet.",
+              "examples": [
+                [
+                  "mirror.example.org"
+                ]
+              ],
+              "$ref": "#/definitions/strings"
+            },
+            "allow_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "allow_clear": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "mounts": {
+      "description": "Host folders shared with the VM.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "folders": {
+          "description": "Shared folders as 'host:guest'. The host side may start with $cache, $project_cache, $state or $project_state.",
+          "examples": [
+            [
+              "$cache/downloads:/cache/downloads"
+            ]
+          ],
+          "$ref": "#/definitions/mountList"
+        },
+        "folders_remove": {
+          "$ref": "#/definitions/mountList"
+        },
+        "folders_clear": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mountList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^:]+:/[^:]*$"
+      }
+    },
+    "agents": {
+      "description": "Markdown files that Caspian joins into /work/AGENTS.md, after its own instructions.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "instructions": {
+          "$ref": "#/definitions/strings"
+        },
+        "instructions_remove": {
+          "$ref": "#/definitions/strings"
+        },
+        "instructions_clear": {
+          "type": "boolean"
+        }
+      }
+    },
+    "folders": {
+      "description": "Folders that Caspian reads: secrets files under `secrets`, module files under `modules`. A secret's value is never written in a configuration file.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "$ref": "#/definitions/strings"
+        }
+      }
+    },
+    "entry": {
+      "description": "One named entry of `services`: everything one thing brings to the VM. `false` turns an inherited entry off.",
+      "type": [
+        "object",
+        "boolean",
+        "null"
+      ],
+      "if": {
+        "type": "boolean"
+      },
+      "then": {
+        "const": false
+      },
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "The module that fills this entry, such as module.gitlab.api. What the files write for the entry applies on top.",
+          "type": "string",
+          "pattern": "^module\\.[a-z0-9][a-z0-9._-]*$"
+        },
+        "with": {
+          "description": "The module's parameters. A later layer may change one; everything the module derives from it follows.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean",
+              "array"
+            ]
+          }
+        },
+        "http": {
+          "description": "A token that the VM never sees: Caspian puts it in place of its placeholder in requests to these hosts. The hosts need a `network.allow` rule too.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "hosts": {
+              "$ref": "#/definitions/strings"
+            },
+            "hosts_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "hosts_clear": {
+              "type": "boolean"
+            },
+            "token": {
+              "description": "Only a reference to a secret: $secret.<name>.",
+              "type": "string",
+              "pattern": "^\\$secret\\.[A-Za-z0-9_-]+$"
+            },
+            "headers": {
+              "description": "Headers that may carry the placeholder. Default: Authorization.",
+              "$ref": "#/definitions/strings"
+            },
+            "headers_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "headers_clear": {
+              "type": "boolean"
+            },
+            "allow": {
+              "description": "Required after merging. METHOD /path rules for token use, for example POST /v1/responses. An empty merged list disables injection.",
+              "$ref": "#/definitions/strings"
+            },
+            "allow_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "allow_clear": {
+              "type": "boolean"
+            },
+            "block": {
+              "description": "METHOD /path rules that prevent token use even when allow matches.",
+              "$ref": "#/definitions/strings"
+            },
+            "block_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "block_clear": {
+              "type": "boolean"
+            }
+          }
+        },
+        "git": {
+          "description": "Gives Git the placeholder of this entry's http token.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "username": {
+              "description": "Default: oauth2.",
+              "type": "string",
+              "minLength": 1
+            },
+            "placeholder": {
+              "type": "string",
+              "pattern": "^\\$secret\\.[A-Za-z0-9_-]+\\.placeholder$"
+            },
+            "user": {
+              "description": "The author of commits in the repositories whose remote is on this entry's hosts. What it does not set comes from the top-level user.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "network": {
+          "description": "Where the VM connects: the destinations it may reach, its ports on the host, and names for local machines.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "allow": {
+              "description": "Destinations the VM may reach: 'example.org', '*.example.org', 'tcp://10.20.0.0/24', '*' for the public internet.",
+              "examples": [
+                [
+                  "example.org"
+                ]
+              ],
+              "$ref": "#/definitions/strings"
+            },
+            "allow_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "allow_clear": {
+              "type": "boolean"
+            },
+            "ports": {
+              "description": "Ports of the VM on 127.0.0.1 of the host: \"auto\" or a host port.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "propertyNames": {
+                "pattern": "^[1-9][0-9]{0,4}$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "if": {
+                  "type": "string"
+                },
+                "then": {
+                  "const": "auto"
+                },
+                "else": {
+                  "minimum": 1,
+                  "maximum": 65535
+                }
+              }
+            },
+            "hosts": {
+              "description": "Names for machines on the local network, written to /etc/hosts in the VM: a name and its IPv4 address. Reaching one still takes an `allow` rule.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "propertyNames": {
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}$"
+              }
+            }
+          }
+        },
+        "env": {
+          "description": "Variables set in the VM. $secret.<name>.placeholder gives a token's placeholder.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "tools": {
+          "description": "Tools that caspian-guest installs, by name: `true`, or the tool's options.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "enum": [
+              "developer-basic",
+              "agy",
+              "claude-code",
+              "codex",
+              "opencode",
+              "pi"
+            ]
+          },
+          "additionalProperties": {
+            "type": [
+              "object",
+              "boolean"
+            ],
+            "if": {
+              "type": "boolean"
+            },
+            "then": {
+              "const": true
+            },
+            "additionalProperties": false,
+            "properties": {
+              "version": {
+                "description": "A version to install, for a tool whose installer can. Without it, the latest.",
+                "type": "string",
+                "pattern": "^[0-9A-Za-z._+-]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "instance": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "description": "An instance may only change other_orgs.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "other_orgs": {
+              "$ref": "#/definitions/strings"
+            },
+            "other_orgs_remove": {
+              "$ref": "#/definitions/strings"
+            },
+            "other_orgs_clear": {
+              "type": "boolean"
+            }
+          }
+        },
+        "system": {
+          "$ref": "#/definitions/system"
+        },
+        "user": {
+          "$ref": "#/definitions/user"
+        },
+        "resources": {
+          "$ref": "#/definitions/resources"
+        },
+        "mounts": {
+          "$ref": "#/definitions/mounts"
+        },
+        "agents": {
+          "$ref": "#/definitions/agents"
+        },
+        "secrets": {
+          "$ref": "#/definitions/folders"
+        },
+        "modules": {
+          "$ref": "#/definitions/folders"
+        },
+        "services": {
+          "description": "Entries as this instance changes them. A fixed host port is allowed here.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "$ref": "#/definitions/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/entry"
+          }
+        }
+      },
+      "description": "What one instance changes: the keys that may differ between instances."
+    },
+    "secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "description": "The secret. It never enters the VM.",
+          "type": "string",
+          "minLength": 1
+        },
+        "placeholder": {
+          "description": "What the VM holds in the secret's place. It is not secret.",
+          "type": "string",
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9._-]+$"
+        }
+      },
+      "description": "A secret: its value, which never enters the VM, and its placeholder."
+    },
+    "module": {
+      "description": "A module: the body of one `services` entry, with parameters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config"
+      ],
+      "properties": {
+        "description": {
+          "description": "What the module brings, in one sentence.",
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "description": "The parameters an entry may set under `with`. `name` is reserved: {{.name}} is the entry's name.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "not": {
+              "const": "name"
+            }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "string",
+                  "integer",
+                  "boolean",
+                  "list"
+                ]
+              },
+              "default": {
+                "description": "The value when no file sets one. It may use {{.name}} and other parameters. A parameter without a default must be set.",
+                "type": [
+                  "string",
+                  "integer",
+                  "boolean",
+                  "array"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "when": {
+          "description": "Extra configuration for each enabled boolean parameter, in declaration order, before entry overrides.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/module/properties/config"
+          }
+        },
+        "config": {
+          "description": "What the module writes into its entry, with the same keys as an entry. {{.<parameter>}} inserts a parameter's value, in a value or in a variable's name. There are no functions. Caspian checks the result as it checks an entry written by hand.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "http": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "$ref": "#/definitions/strings"
+                },
+                "token": {
+                  "type": "string"
+                },
+                "headers": {
+                  "$ref": "#/definitions/strings"
+                },
+                "allow": {
+                  "$ref": "#/definitions/strings"
+                },
+                "block": {
+                  "$ref": "#/definitions/strings"
+                }
+              }
+            },
+            "git": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "username": {
+                  "type": "string"
+                },
+                "placeholder": {
+                  "type": "string"
+                }
+              }
+            },
+            "network": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allow": {
+                  "$ref": "#/definitions/strings"
+                },
+                "ports": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ]
+                  }
+                },
+                "hosts": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "tools": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "object",
+                  "boolean"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

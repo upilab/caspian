@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=schema/caspian.schema.json
+# Generated with caspian v0.2.0 (2026-12-09 10:00:00)
+#
+# This machine: ~/.caspian/host.yaml
+# It holds only this machine's limits and paths, and your name and email. It is yours, and never committed.
+
+limits:
+  # What Caspian's running VMs may use together on this machine.
+  # No VM starts before limits.memory is set.
+  memory: 48GB
+  # cpu: 16
+
+# Where Caspian keeps instance disks and images, caches, and the files of running instances.
+# Without them, the XDG folders: ~/.local/state/caspian, ~/.cache/caspian, $XDG_RUNTIME_DIR/caspian.
+# paths:
+#   state: /data/caspian/state
+#   cache: /data/caspian/cache
+#   run: /run/user/1000/caspian
+
+# Your name and email, which Git in the VMs commits with. An org's org.yaml, a project's
+# file or an instance may set its own.
+user:
+  name: Jane Doe
+  email: jane@example.org

@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=caspian/.caspian.schema.json
+# A file next to caspian.yaml: project1-caspian/caspian.other.yaml
+# Caspian loads every `caspian.*.yaml` of the folder, in alphabetical order.
+#
+# It declares a second instance, `owner`, for the developer's own work:
+# a smaller VM, the developer's own GitLab token, and other tools.
+
+instances:
+  owner:
+    resources:
+      cpu: 2
+      memory: 4GB
+
+    services:
+      # One parameter changes: the token, Git's placeholder and GITLAB_TOKEN follow.
+      gitlab_corp:
+        with:
+          secret: gitlab_corp_personal
+
+      # Entries this instance does not get.
+      gitlab_partner: false
+      codex: false
+
+      pi:
+        from: module.tools.pi
+
+      # More for the project's own entry.
+      project1:
+        network:
+          allow: [api.github.com]
+        env:
+          INSTANCE_ROLE: owner

@@ -1,0 +1,26 @@
+# The component versions releases use. scripts/release.py --rebuild <component>
+# builds and publishes a new version and updates this file; do not edit it by
+# hand. inputs is a hash of the files that built the version, those in
+# components/<name>/, so a build notices files that changed without a new
+# version. sha256 is the checksum of the component's file, before compression:
+# our builds download the file from GitLab, and accept no other one. An
+# installed Caspian downloads the same file from GitHub. built is the day of the
+# build.
+
+[kernel]
+version = "7.2.15-1de438d"
+inputs = "c1e97e1f2f86"
+sha256 = "c21735d62de6d0f563c6d46d74516f80ed6e413115b66fb6e6d9a7f12c4ba5e9"
+built = "2026-12-31"
+
+[cloud-hypervisor]
+version = "54.1"
+inputs = "332f549432c0"
+sha256 = "f9ffb9646783233d1f0fb09e77db1fca66499d1041e63bc011b90683c0d49933"
+built = "2026-12-31"
+
+[builder]
+version = "26.04-20261231.0102-1de438d"
+inputs = "85e5d7bc5712"
+sha256 = "adb7ddcc35f6acec2c38ba5acdd80c873f2a6f3f582c3ceaf8e7a8174f5e3196"
+built = "2026-12-31"

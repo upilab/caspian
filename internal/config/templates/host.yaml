@@ -1,0 +1,22 @@
+{{- /* Template of a new host.yaml, which `caspian setup` writes (see internal/config/host.go); this
+comment is not written. It fills in .Generated, the "Generated with" line, and .Memory, the limit
+that setup was given, or an example without one. Setup adds the user section itself. */ -}}
+# yaml-language-server: $schema=schema/caspian.schema.json
+# {{.Generated}}
+#
+# This machine's limits and paths, and your name and email, for every project.
+# A #~ line is an example: remove the "#~ " to use it.
+
+# What Caspian's running VMs may use together on this machine.
+limits:
+  #~ cpu: 16
+{{- if .Memory}}
+  memory: {{.Memory}}
+{{- else}}
+  #~ memory: 8GB
+{{- end}}
+
+# Where Caspian keeps its files. The defaults are the XDG folders.
+#~ paths:
+  #~ state: /data/caspian/state  # Instance disks and images
+  #~ cache: /data/caspian/cache  # Build and download caches; safe to delete

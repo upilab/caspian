@@ -1,0 +1,67 @@
+# Built-in modules for the tools that caspian-guest installs. Each brings the
+# tool and the hosts that its installer and its updater use.
+# To pin a version, an entry writes the tool's options itself:
+#   tools:
+#     claude-code:
+#       version: "2.1.332"
+
+modules:
+  developer.basic:
+    description: "A developer's everyday tools: Git, Vim, nano, less, curl, wget, ps and top, bash completion, ip, nc and dig."
+    config:
+      tools:
+        developer-basic: true         # from the system's packages, which the entry ubuntu allows
+
+  tools.claude-code:
+    description: Claude Code.
+    config:
+      tools:
+        claude-code: true
+      network:
+        allow:
+          - "claude.ai"
+          - "downloads.claude.ai"
+
+  tools.agy:
+    description: Google's Antigravity CLI (agy).
+    config:
+      tools:
+        agy: true
+      network:
+        allow:
+          - "antigravity.google"
+          - "antigravity-cli-auto-updater-974169037036.us-central1.run.app"
+          - "storage.googleapis.com"
+
+  tools.codex:
+    description: Codex, from its release on GitHub.
+    config:
+      tools:
+        codex: true
+      network:
+        allow:
+          - "github.com"
+          - "objects.githubusercontent.com"
+          - "release-assets.githubusercontent.com"
+
+  tools.opencode:
+    description: OpenCode, from its install script and its releases on GitHub.
+    config:
+      tools:
+        opencode: true
+      network:
+        allow:
+          - "opencode.ai"
+          - "raw.githubusercontent.com"
+          - "github.com"
+          - "objects.githubusercontent.com"
+          - "release-assets.githubusercontent.com"
+
+  tools.pi:
+    description: pi, which caspian-guest installs with npm.
+    config:
+      tools:
+        pi: true
+      network:
+        allow:
+          - "registry.npmjs.org"        # its own rule, so pi works when the entry npm is off

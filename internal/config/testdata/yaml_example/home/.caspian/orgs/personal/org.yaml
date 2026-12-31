@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schema/caspian.schema.json
+# Generated with caspian v0.2.0 (2026-12-09 10:00:00)
+#
+# The personal org: ~/.caspian/orgs/personal/org.yaml
+# Caspian loads it for every project that names no `project.org`.
+#
+# A project of another org loads nothing from here by itself. It may name this
+# org and include one of its files, such as my-setup.yaml:
+#   project:
+#     other_orgs: [personal]
+#   include: [org.personal:my-setup.yaml]
+
+secrets:
+  include: [./secrets]
+
+agents:
+  # Rules for the agents of personal projects.
+  instructions: [./AGENTS.md]
+
+services:
+  anthropic:
+    from: module.anthropic.subscription
+
+  developer-basic:
+    from: module.developer.basic
+
+  claude-code:
+    from: module.tools.claude-code

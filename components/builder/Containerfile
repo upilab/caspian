@@ -1,0 +1,13 @@
+# The builder disk: a minimal Linux with Buildah, from which the builder VM
+# builds project images as root. build.sh turns it into an ext4 disk.
+FROM docker.io/library/ubuntu:26.04
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    buildah ca-certificates e2fsprogs netavark \
+ && rm -rf /var/lib/apt/lists/*
+
+# Short image names such as ubuntu:26.04 mean Docker Hub, without asking.
+RUN mkdir -p /etc/containers/registries.conf.d \
+ && printf 'unqualified-search-registries = ["docker.io"]\nshort-name-mode = "permissive"\n' \
+    > /etc/containers/registries.conf.d/caspian.conf

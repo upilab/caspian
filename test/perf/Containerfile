@@ -1,0 +1,8 @@
+# Build the disposable benchmark image; no agent tools are needed.
+FROM caspian/1/ubuntu:26.04
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 build-essential time \
+ && rm -rf /var/lib/apt/lists/*
+USER dev

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../schema/caspian.schema.json
+# Modules of the org: ~/.caspian/orgs/organization1/modules/git-partner.yaml
+# org.yaml reads this folder (`modules: {include: [./modules]}`), so a project
+# uses the module below as `from: module.git-partner`. It has no parameters.
+
+modules:
+  git-partner:
+    description: The partner's Git server.
+
+    config:
+      http:
+        hosts: [git.partner.example]
+        token: $secret.git_partner_token
+        headers: [Authorization, PRIVATE-TOKEN]
+        allow:
+          - "GET /**/*.git/info/refs"
+          - "POST /**/*.git/git-upload-pack"
+          - "POST /**/*.git/git-receive-pack"
+      git:
+        username: oauth2
+        placeholder: $secret.git_partner_token.placeholder
+      network:
+        allow: [git.partner.example]
+      env:
+        GIT_PARTNER_TOKEN: $secret.git_partner_token.placeholder

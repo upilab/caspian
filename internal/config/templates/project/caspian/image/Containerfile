@@ -1,0 +1,35 @@
+{{- /* Template of the caspian/image/Containerfile that `caspian init` writes (see internal/config/orgs.go);
+this comment is not written. It fills in .Generated, the "Generated with" line. */ -}}
+# {{.Generated}}
+#
+# The image of this project's VMs.
+#
+# Caspian builds it in a small VM of its own, with Buildah:
+#   caspian image build
+# After changing this file, bump the image's version in caspian.yaml.
+#
+# caspian/1/ubuntu:26.04 is your org's base image: Ubuntu with SSH, sudo and the
+# dev user, and nothing else, so the VMs hold only what you add. Its generation,
+# 1, changes only when the base loses something. To change it for every project
+# of the org:
+#   caspian org base <org>
+FROM caspian/1/ubuntu:26.04
+
+# The tools that caspian.yaml names, such as git and vim with
+# module.developer.basic, or Claude Code with module.tools.claude-code,
+# installed with what they need by caspian-guest, Caspian's program in builds
+# and VMs. A change to these tools or their options needs a new image version,
+# as a change here does.
+# Without these two lines, install them in the VM instead
+# (caspian-guest tools install), when its network reaches their downloads.
+ARG CASPIAN_TOOLS
+RUN caspian-guest tools install
+
+# The project's own tools: install packages as root, then switch back to dev.
+# The base has no Python, no compiler and no Node.js: add python3,
+# build-essential to compile C extensions, native Node.js modules or Rust, and
+# nodejs and npm for Node.js.
+# USER root
+# RUN apt-get update && apt-get install -y --no-install-recommends <packages> \
+#  && rm -rf /var/lib/apt/lists/*
+# USER dev

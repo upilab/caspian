@@ -1,0 +1,216 @@
+# organization1.project1.owner — layers, most general first:
+#   defaults.yaml (built in)
+#   host.yaml
+#   orgs/organization1/org.yaml
+#   caspian.yaml
+#   orgs/personal/my-setup.yaml
+#   caspian.local.yaml
+#   caspian.other.yaml (instances.owner)
+
+project:
+  org: organization1                             # caspian.yaml
+  name: project1                                 # caspian.yaml
+  image: "project1:3"                            # caspian.yaml
+  containerfile: ~/src/project1-caspian/caspian/image/Containerfile  # caspian.yaml
+  other_orgs: [personal]                         # caspian.local.yaml
+
+user:
+  name: Jane Doe                                 # host.yaml
+  email: jane@organization1.example              # orgs/organization1/org.yaml
+
+resources:
+  cpu: 2                                         # caspian.other.yaml (instances.owner)
+  memory: 4GB                                    # caspian.other.yaml (instances.owner)
+  disk: 40GB                                     # defaults.yaml
+  system_disk: 20GB                              # defaults.yaml
+
+build:
+  resources:
+    cpu: 4                                       # defaults.yaml
+    memory: 4GB                                  # defaults.yaml
+  services:
+    internet:
+      network:
+        allow: ["*"]                             # defaults.yaml
+
+mounts:
+  folders:
+    - "~/.cache/caspian/organization1/downloads:/cache/downloads"  # caspian.yaml ($cache/downloads)
+
+agents:
+  instructions:
+    - ~/.caspian/orgs/organization1/AGENTS.md    # orgs/organization1/org.yaml
+
+services:
+  ubuntu:
+    network:
+      allow:
+        - "archive.ubuntu.com"                   # defaults.yaml
+        - "security.ubuntu.com"                  # defaults.yaml
+        - "ports.ubuntu.com"                     # defaults.yaml
+
+  pypi:
+    network:
+      allow:
+        - "pypi.org"                             # defaults.yaml
+        - "files.pythonhosted.org"               # defaults.yaml
+
+  vscode:
+    network:
+      allow:
+        - "update.code.visualstudio.com"         # defaults.yaml
+        - "vscode.download.prss.microsoft.com"   # defaults.yaml
+        - "*.vscode-cdn.net"                     # defaults.yaml
+        - "marketplace.visualstudio.com"         # defaults.yaml
+        - "*.gallery.vsassets.io"                # defaults.yaml
+        - "*.gallerycdn.vsassets.io"             # defaults.yaml
+        - "download.visualstudio.microsoft.com"  # defaults.yaml
+
+  anthropic:                                     # module.anthropic.api
+    http:
+      hosts: [api.anthropic.com]                 # module.anthropic.api
+      token: $secret.anthropic_api_key           # module.anthropic.api
+      headers: [x-api-key]                       # module.anthropic.api
+      allow:
+        - "POST /v1/messages"                    # module.anthropic.api
+        - "POST /v1/messages/count_tokens"       # module.anthropic.api
+        - "GET /v1/models"                       # module.anthropic.api
+        - "GET /v1/models/*"                     # module.anthropic.api
+        - "POST /v1/messages/batches"            # module.anthropic.api
+        - "GET /v1/messages/batches"             # module.anthropic.api
+        - "GET /v1/messages/batches/*"           # module.anthropic.api
+        - "POST /v1/messages/batches/*/cancel"   # module.anthropic.api
+        - "DELETE /v1/messages/batches/*"        # module.anthropic.api
+        - "GET /v1/messages/batches/*/results"   # module.anthropic.api
+        - "POST /v1/files"                       # module.anthropic.api
+        - "GET /v1/files"                        # module.anthropic.api
+        - "GET /v1/files/*"                      # module.anthropic.api
+        - "DELETE /v1/files/*"                   # module.anthropic.api
+        - "GET /v1/files/*/content"              # module.anthropic.api
+        - "POST /v1/skills"                      # module.anthropic.api
+        - "GET /v1/skills"                       # module.anthropic.api
+        - "GET /v1/skills/*"                     # module.anthropic.api
+        - "DELETE /v1/skills/*"                  # module.anthropic.api
+        - "POST /v1/skills/*/versions"           # module.anthropic.api
+        - "GET /v1/skills/*/versions"            # module.anthropic.api
+        - "GET /v1/skills/*/versions/*"          # module.anthropic.api
+        - "DELETE /v1/skills/*/versions/*"       # module.anthropic.api
+        - "GET /v1/skills/*/versions/*/content"  # module.anthropic.api
+    network:
+      allow: [api.anthropic.com]                 # module.anthropic.api
+    env:
+      ANTHROPIC_API_KEY: $secret.anthropic_api_key.placeholder  # module.anthropic.api
+
+  gitlab_corp:                                   # module.gitlab.api
+    http:
+      hosts: [gitlab.organization1.example]      # module.gitlab.api (host from orgs/organization1/org.yaml)
+      token: $secret.gitlab_corp_personal        # module.gitlab.api (secret from caspian.other.yaml (instances.owner))
+      headers: [Authorization]                   # module.gitlab.api
+      allow:
+        - "GET /**/*.git/info/refs"              # module.gitlab.api
+        - "POST /**/*.git/git-upload-pack"       # module.gitlab.api
+        - "POST /**/*.git/git-receive-pack"      # module.gitlab.api
+      block:
+        - "POST /api/v4/user/**"                 # module.gitlab.api
+        - "POST /api/v4/personal_access_tokens/**"  # module.gitlab.api
+        - "POST /api/v4/users/**"                # module.gitlab.api
+        - "PUT /api/v4/users/**"                 # module.gitlab.api
+        - "PATCH /api/v4/users/**"               # module.gitlab.api
+        - "POST /api/v4/applications**"          # module.gitlab.api
+        - "POST /api/v4/projects/*/access_tokens**"  # module.gitlab.api
+        - "POST /api/v4/groups/*/access_tokens**"  # module.gitlab.api
+        - "POST /api/v4/projects/*/deploy_tokens**"  # module.gitlab.api
+        - "POST /api/v4/groups/*/deploy_tokens**"  # module.gitlab.api
+        - "POST /api/v4/projects/*/deploy_keys**"  # module.gitlab.api
+        - "POST /api/v4/deploy_keys*"            # module.gitlab.api
+        - "POST /api/v4/groups/*/ssh_certificates*"  # module.gitlab.api
+        - "POST /api/v4/projects/*/cluster_agents/*/tokens**"  # module.gitlab.api
+        - "POST /api/v4/projects/*/service_accounts/*/personal_access_tokens**"  # module.gitlab.api
+        - "POST /api/v4/groups/*/service_accounts/*/personal_access_tokens**"  # module.gitlab.api
+        - "GET /api/v4/projects/*/triggers**"    # module.gitlab.api
+        - "POST /api/v4/projects/*/triggers**"   # module.gitlab.api
+        - "PUT /api/v4/projects/*/triggers**"    # module.gitlab.api
+        - "POST /api/v4/runners**"               # module.gitlab.api
+        - "POST /api/v4/projects/*/runners/reset_registration_token*"  # module.gitlab.api
+        - "POST /api/v4/groups/*/runners/reset_registration_token*"  # module.gitlab.api
+    git:
+      username: oauth2                           # module.gitlab.api
+      placeholder: $secret.gitlab_corp_personal.placeholder  # module.gitlab.api (secret from caspian.other.yaml (instances.owner))
+    network:
+      allow: [gitlab.organization1.example]      # module.gitlab.api (host from orgs/organization1/org.yaml)
+    env:
+      GITLAB_TOKEN: $secret.gitlab_corp_personal.placeholder  # module.gitlab.api (secret from caspian.other.yaml (instances.owner))
+
+  claude-code:                                   # module.tools.claude-code
+    tools:
+      claude-code:
+        version: "2.1.332"                       # orgs/personal/my-setup.yaml
+    network:
+      allow:
+        - "claude.ai"                            # module.tools.claude-code
+        - "downloads.claude.ai"                  # module.tools.claude-code
+
+  corp-lan:
+    network:
+      allow: [tcp://10.20.0.0/24]                # orgs/organization1/org.yaml
+      hosts:
+        ci.organization1.example: 10.20.0.11     # orgs/organization1/org.yaml
+
+  project1:
+    network:
+      allow:
+        - example.org                            # caspian.yaml
+        - "*.example.org"                        # caspian.yaml
+        - api.github.com                         # caspian.other.yaml (instances.owner)
+      ports:
+        8000: auto                               # caspian.yaml
+    env:
+      INSTANCE_ROLE: owner                       # caspian.other.yaml (instances.owner)
+
+  developer-basic:                               # module.developer.basic
+    tools:
+      developer-basic: true                      # module.developer.basic
+
+  opencode:                                      # module.tools.opencode
+    tools:
+      opencode: true                             # module.tools.opencode
+    network:
+      allow:
+        - "opencode.ai"                          # module.tools.opencode
+        - "raw.githubusercontent.com"            # module.tools.opencode
+        - "github.com"                           # module.tools.opencode
+        - "objects.githubusercontent.com"        # module.tools.opencode
+        - "release-assets.githubusercontent.com"  # module.tools.opencode
+
+  agy:                                           # module.tools.agy
+    tools:
+      agy: true                                  # module.tools.agy
+    network:
+      allow:
+        - "antigravity.google"                   # module.tools.agy
+        - "antigravity-cli-auto-updater-974169037036.us-central1.run.app"  # module.tools.agy
+        - "storage.googleapis.com"               # module.tools.agy
+
+  rust-docs:
+    network:
+      allow: [docs.rs]                           # orgs/personal/my-setup.yaml
+
+  editor:
+    env:
+      EDITOR: vim                                # orgs/personal/my-setup.yaml
+
+  pi:                                            # module.tools.pi
+    tools:
+      pi: true                                   # module.tools.pi
+    network:
+      allow: ["registry.npmjs.org"]              # module.tools.pi
+
+# Entries that are off:
+#   npm                caspian.yaml
+#   gitlab_partner     caspian.other.yaml (instances.owner)
+#   codex              caspian.other.yaml (instances.owner)
+
+# Modules that no entry uses (`from: module.<name>`):
+#   module.anthropic.subscription    built in
+#   module.git-partner               ~/.caspian/orgs/organization1/modules/git-partner.yaml
+#   module.tools.codex               built in

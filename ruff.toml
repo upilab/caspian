@@ -1,0 +1,6 @@
+# ruff configuration for the Python helper scripts: lint rules and formatting.
+line-length = 120
+
+[lint]
+# pycodestyle, Pyflakes, import sorting, bugbear and pyupgrade.
+select = ["E", "F", "W", "I", "B", "UP"]

@@ -1,0 +1,11 @@
+# markdownlint configuration for the templates of `caspian org add` and `caspian init`, which
+# replaces the repository's (.markdownlint-cli2.yaml) for this folder, so it repeats its rules.
+# Paragraphs are not wrapped, so there is no line length.
+MD013: false
+# Table pipes are not aligned; compact tables are easier to edit.
+MD060: false
+# Each template starts with a text/template comment, {{- /* ... */ -}}, which the written file
+# leaves out: markdownlint reads it as text, its asterisks as emphasis (MD037), and does not find
+# the heading on the first line (MD041).
+MD037: false
+MD041: false

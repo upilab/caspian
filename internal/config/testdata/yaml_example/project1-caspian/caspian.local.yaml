@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=caspian/.caspian.schema.json
+# This developer's own changes: project1-caspian/caspian.local.yaml (not committed).
+# Caspian loads it after every committed file.
+#
+# What is written at the top applies to every instance of project1 on this machine.
+# What is written under `instances.<name>` applies to that instance only.
+
+project:
+  other_orgs: [personal]              # this project may name files of my personal org
+
+# My own setup, merged right before this file.
+include: [org.personal:my-setup.yaml]
+
+# My personal org's secrets, for this project too:
+# secrets:
+#   include: [org.personal:secrets]
+
+resources:
+  memory: 12GB
+
+instances:
+  main:
+    resources:
+      cpu: 6
+      memory: 16GB
+    services:
+      project1:
+        network:
+          ports:
+            5173: 5173

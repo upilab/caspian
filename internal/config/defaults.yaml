@@ -1,0 +1,47 @@
+resources:
+  cpu: 2
+  memory: 4GB         # the recommended memory, which the VM boots with and never passes
+                      # memory_min, the least it runs with, is 1GB when no file sets it,
+                      # or memory when that is smaller
+  disk: 40GB          # /work and the home; sparse, so only what is written takes space
+  system_disk: 20GB   # the system (/), whose changes caspian recreate discards
+
+build:                # the builder VM, which runs image builds
+  resources:
+    cpu: 4
+    memory: 4GB       # memory_min as for an instance: 1GB when no file sets it
+  services:
+    internet:         # the public internet; `internet: false` takes it away
+      network:
+        allow:
+          - "*"
+
+services:
+  ubuntu:             # Ubuntu's package archives
+    network:
+      allow:
+        - "archive.ubuntu.com"
+        - "security.ubuntu.com"
+        - "ports.ubuntu.com"
+
+  pypi:
+    network:
+      allow:
+        - "pypi.org"
+        - "files.pythonhosted.org"
+
+  npm:                # npm's registry
+    network:
+      allow:
+        - "registry.npmjs.org"
+
+  vscode:             # where VS Code Remote-SSH installs its server and extensions
+    network:
+      allow:
+        - "update.code.visualstudio.com"          # VS Code Server
+        - "vscode.download.prss.microsoft.com"
+        - "*.vscode-cdn.net"
+        - "marketplace.visualstudio.com"          # VS Code extensions
+        - "*.gallery.vsassets.io"
+        - "*.gallerycdn.vsassets.io"
+        - "download.visualstudio.microsoft.com"   # their dependencies

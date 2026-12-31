@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../schema/caspian.schema.json
+# My own setup, for any project: ~/.caspian/orgs/personal/my-setup.yaml
+#
+# It is a configuration file like any other, with several entries. A module
+# fills one entry; a set of entries is a file that a project includes.
+
+services:
+  developer-basic:
+    from: module.developer.basic
+
+  agy:
+    from: module.tools.agy
+
+  # The same entry as the org's `claude-code`: this file only adds the version.
+  claude-code:
+    from: module.tools.claude-code
+    tools:
+      claude-code:
+        version: "2.1.332"
+
+  rust-docs:
+    network:
+      allow: [docs.rs]
+
+  editor:
+    env:
+      EDITOR: vim
